@@ -1,0 +1,144 @@
+.content {
+  border: 0.6px solid #d5d5d5;
+  margin: 1rem 1rem 0 3rem;
+  border-radius: 1.4rem;
+  padding: 0;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+thead tr {
+  background-color: #f9f9fa;
+  border-radius: 1.4rem;
+  border-bottom: 0.6px solid #d5d5d5;
+}
+
+tbody tr {
+  border-bottom: 0.6px solid #d5d5d5;
+  border-radius: 1.4rem;
+  background-color: #ffffff;
+}
+
+thead th:first-child {
+  border-top-left-radius: 1.4rem;
+}
+
+thead th:last-child {
+  border-top-right-radius: 1.4rem;
+}
+
+tbody tr:last-child td:first-child {
+  border-bottom-left-radius: 1.4rem;
+}
+
+tbody tr:last-child td:last-child {
+  border-bottom-right-radius: 1.4rem;
+}
+
+tbody tr:last-child {
+  border: none;
+}
+
+th {
+  font-weight: 700;
+  font-size: 1.4rem;
+  padding: 1.5rem 3rem;
+  text-align: left;
+}
+
+td {
+  font-size: 1.4rem;
+  padding: 1.5rem 3rem;
+}
+
+.lastContent {
+  padding: 2.6rem 3rem 3rem 9rem;
+}
+
+.container {
+  display: flex;
+  justify-content: space-between;
+}
+
+.buttons {
+  display: flex;
+}
+
+.container p {
+  font-size: 1.4rem;
+  font-weight: 600;
+  margin-left: -5rem;
+  color: #8f9194;
+}
+
+.nextIcon {
+  background-color: #ffffff;
+  padding: 5px 1.3rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0.6px solid #d5d5d5;
+}
+
+.prev {
+  border-bottom-left-radius: 8px;
+  border-top-left-radius: 8px;
+}
+
+.next {
+  border-bottom-right-radius: 8px;
+  border-top-right-radius: 8px;
+}
+
+.paymentStatus p {
+  background-color: #ccf0eb;
+  display: flex;
+  justify-content: center;
+  align-items: start;
+  text-align: start;
+  color: #2bbb9d;
+  font-weight: 700;
+  font-size: 1.4rem;
+  padding: 0.5rem 1rem;
+  max-width: 10rem;
+  border-radius: 0.5rem;
+}
+
+@media (max-width: 922px) {
+  .content {
+    margin-left: 3rem;
+    padding: 0;
+  }
+
+  table {
+    width: 100%;
+  }
+
+  th,
+  td {
+    font-size: 1.2rem;
+    padding: 1rem 1.5rem;
+  }
+
+  .paymentStatus p {
+    font-size: 1.2rem;
+    padding: 0.3rem 0.8rem;
+    max-width: 8rem;
+  }
+
+  .lastContent {
+    padding-left: 3.5rem;
+  }
+
+  .container p {
+    font-size: 1.2rem;
+    margin-left: 0;
+  }
+
+  .nextIcon {
+    padding: 3px 1rem;
+  }
+}

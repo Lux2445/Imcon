@@ -1,0 +1,19 @@
+.subContainer {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+}
+
+.subContainer button {
+  border: none;
+  width: 33rem;
+  height: 5rem;
+  background-color: #2563eb;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: bold;
+  color: #ffffff;
+  cursor: pointer;
+}

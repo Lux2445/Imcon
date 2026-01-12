@@ -1,0 +1,163 @@
+.section {
+  padding-top: 3rem;
+  padding-left: 3rem;
+  gap: 2.3rem;
+  display: flex;
+  flex-direction: column;
+}
+
+.dropdownMenu {
+  display: flex;
+  background-color: #f9f9fa;
+  border: 0.6px solid #d5d5d5;
+  border-radius: 1rem;
+  max-width: 81.8rem;
+}
+
+.data {
+  display: flex;
+}
+
+.dropdownPhoto {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 2.5rem;
+}
+
+.dropdownPhoto img {
+  width: 1.95rem;
+  height: 2.25rem;
+}
+
+.dropdownHeader {
+  border-left: 0.3px solid #d5d5d5;
+  padding: 2.4rem;
+  display: flex;
+  gap: 1.3rem;
+  font-weight: 700;
+  font-size: 1.4rem;
+  color: #202224;
+  cursor: pointer;
+}
+
+.dropdownItem {
+  position: relative;
+  padding-right: 1rem;
+}
+
+.dropdownContent {
+  position: absolute;
+  cursor: pointer;
+  top: 90%;
+  left: 0;
+  background: white;
+  padding: 2.4rem;
+  border-radius: 2.6rem;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 2.3rem;
+  width: 38.7rem;
+  box-shadow: 0px 1.3rem 61px 0px #a9a9a95d;
+}
+
+.operatorsCompany {
+  border: 0.6px solid #979797;
+  padding: 8px 1.7rem 8px 1.7rem;
+  font-family: "Gilroy" sans-serif;
+  font-weight: 600;
+  border-radius: 2.5rem;
+  width: 10rem;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+  display: flex;
+}
+
+.operatorsContainer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.6rem;
+}
+
+.acceptButton {
+  border-top: 0.4px solid #979797;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.acceptButton button {
+  margin-top: 2rem;
+  padding: 9px 3.9rem;
+  border: none;
+  background-color: #4880ff;
+  border-radius: 6px;
+  font-weight: 700;
+  color: #ffffff;
+  cursor: pointer;
+  font-size: 1.2rem;
+}
+
+.firstButton {
+  background-color: #ccf0eb;
+  font-size: 1.2rem;
+  font-weight: 700;
+  padding: 6px 1.8rem;
+  border-radius: 4.5px;
+  border: none;
+  color: #00b69b;
+}
+
+.secondButton {
+  background-color: #ffeddd;
+  font-size: 1.2rem;
+  font-weight: 700;
+  padding: 6px 1.8rem;
+  border-radius: 4.5px;
+  border: none;
+  color: #ffa756;
+}
+
+.thirdButton {
+  background-color: #fcd7d4;
+  font-size: 1.2rem;
+  font-weight: 700;
+  padding: 6px 1.8rem;
+  border-radius: 4.5px;
+  border: none;
+  color: #ef3826;
+}
+
+.lastColumn {
+  color: #ea0234;
+  align-items: center;
+}
+
+.lastColumn img {
+  width: 1.8rem;
+  height: 1.8rem;
+}
+
+.active {
+  background-color: #4880ff;
+  color: #ffffff;
+  border: none;
+}
+
+.paidStatus {
+  border: 1px solid #00b69b;
+}
+
+.notReceivedStatus {
+  border: 1px solid #ffa756;
+}
+
+.unsubscribedStatus {
+  border: 1px solid #ef3826;
+}
+
+:global(.react-calendar) {
+  border: none !important;
+}

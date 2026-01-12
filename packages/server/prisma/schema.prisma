@@ -1,0 +1,353 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String     @id @default(cuid())
+  email        String     @unique
+  password     String
+  name         String?
+  gender       String?
+  roles        Json
+  status       UserStatus @default(AVAILABLE)
+  workingHours Json?
+  rating       Float      @default(0.0)
+  xp           Int        @default(0)
+  level        Int        @default(1)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  deletedAt    DateTime?
+  isBlocked    Boolean    @default(false)
+  refreshToken String?
+  lastLoginAt  DateTime?
+
+  // Relations (добавлены missing opposite fields)
+  ordersAsEmployer  Order[]             @relation("EmployerOrders")
+  applications      Application[]
+  chats             ChatParticipant[]
+  transactions      Transaction[]
+  financeGoals      FinanceGoal[]
+  challengeProgress ChallengeProgress[]
+  xpHistory         XpHistory[]
+  achievements      AchievementUnlock[]
+  posts             Post[]
+  notifications     Notification[]
+  auditLogs         AuditLog[]
+  messages          Message[] // Opposite for Message.user
+  likes             Like[] // Opposite for Like.user
+  comments          Comment[] // Opposite for Comment.user
+  reportsAsUser     Report[] // Opposite for Report.user
+  reportsAsReporter Report[]            @relation("ReportsAsReporter") // Opposite for Report.reporter
+
+  @@map("users")
+}
+
+enum UserStatus {
+  AVAILABLE
+  BUSY
+  VACATION
+}
+
+model Order {
+  id           String      @id @default(cuid())
+  title        String
+  description  String
+  difficulty   Int
+  expectedTime Int
+  status       OrderStatus @default(DRAFT)
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  deletedAt    DateTime?
+  employerId   String
+
+  employer     User          @relation("EmployerOrders", fields: [employerId], references: [id], onDelete: Cascade)
+  applications Application[]
+  chats        Chat[] // Opposite added in Chat
+  transactions Transaction[]
+
+  @@map("orders")
+}
+
+enum OrderStatus {
+  DRAFT
+  OPEN
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+model Application {
+  id        String    @id @default(cuid())
+  orderId   String
+  userId    String
+  status    AppStatus @default(PENDING)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([orderId, userId])
+  @@map("applications")
+}
+
+enum AppStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+}
+
+model Chat {
+  id        String   @id @default(cuid())
+  orderId   String? // Null for admin/dev chats
+  type      ChatType
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations (added opposite for Order)
+  order        Order?            @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  participants ChatParticipant[]
+  messages     Message[]
+
+  @@map("chats")
+}
+
+enum ChatType {
+  USER_EMPLOYER
+  USER_ADMIN
+  USER_DEVELOPERS
+}
+
+model ChatParticipant {
+  id       String   @id @default(cuid())
+  chatId   String
+  userId   String
+  joinedAt DateTime @default(now())
+  lastRead DateTime @default(now())
+
+  chat Chat @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([chatId, userId])
+  @@map("chat_participants")
+}
+
+model Message {
+  id      String   @id @default(cuid())
+  chatId  String
+  userId  String
+  content String
+  sentAt  DateTime @default(now())
+  isRead  Boolean  @default(false)
+
+  chat Chat @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade) // Opposite added in User
+
+  @@map("messages")
+}
+
+model Transaction {
+  id          String    @id @default(cuid())
+  userId      String
+  orderId     String?
+  type        TransType
+  amount      Float
+  description String?
+  createdAt   DateTime  @default(now())
+
+  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  order Order? @relation(fields: [orderId], references: [id], onDelete: SetNull)
+
+  @@map("transactions")
+}
+
+enum TransType {
+  INCOME
+  EXPENSE
+}
+
+model FinanceGoal {
+  id            String    @id @default(cuid())
+  userId        String
+  title         String
+  targetAmount  Float
+  currentAmount Float     @default(0.0)
+  deadline      DateTime?
+  isCompleted   Boolean   @default(false)
+  completedAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("finance_goals")
+}
+
+model Challenge {
+  id          String    @id @default(cuid())
+  title       String
+  description String
+  conditions  Json
+  rewardXp    Int
+  isActive    Boolean   @default(true)
+  startsAt    DateTime  @default(now())
+  endsAt      DateTime?
+
+  progress ChallengeProgress[]
+
+  @@map("challenges")
+}
+
+model ChallengeProgress {
+  id          String    @id @default(cuid())
+  userId      String
+  challengeId String
+  progress    Json
+  completed   Boolean   @default(false)
+  completedAt DateTime?
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  challenge Challenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, challengeId])
+  @@map("challenge_progress")
+}
+
+model XpHistory {
+  id        String   @id @default(cuid())
+  userId    String
+  amount    Int
+  reason    String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("xp_history")
+}
+
+model Achievement {
+  id          String  @id @default(cuid())
+  title       String
+  description String
+  badgeUrl    String?
+  requiredXp  Int?
+  conditions  Json?
+
+  unlocks AchievementUnlock[]
+
+  @@map("achievements")
+}
+
+model AchievementUnlock {
+  id            String   @id @default(cuid())
+  userId        String
+  achievementId String
+  unlockedAt    DateTime @default(now())
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievement Achievement @relation(fields: [achievementId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, achievementId])
+  @@map("achievement_unlocks")
+}
+
+model Post {
+  id        String    @id @default(cuid())
+  userId    String
+  content   String
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+  isHidden  Boolean   @default(false)
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  likes    Like[]
+  comments Comment[]
+  reports  Report[]
+
+  @@map("posts")
+}
+
+model Like {
+  id        String   @id @default(cuid())
+  postId    String
+  userId    String
+  createdAt DateTime @default(now())
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade) // Opposite added in User
+
+  @@unique([postId, userId])
+  @@map("likes")
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  postId    String
+  userId    String
+  content   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  parentId  String? // For self-referential
+
+  post    Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user    User      @relation(fields: [userId], references: [id], onDelete: Cascade) // Opposite added in User
+  replies Comment[] @relation("CommentReplies") // Self-referential
+  parent  Comment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: SetNull) // Opposite for replies
+
+  @@map("comments")
+}
+
+model Report {
+  id         String   @id @default(cuid())
+  postId     String?
+  userId     String?
+  reporterId String
+  reason     String
+  createdAt  DateTime @default(now())
+
+  post     Post? @relation(fields: [postId], references: [id], onDelete: SetNull)
+  user     User? @relation(fields: [userId], references: [id], onDelete: Cascade) // Opposite added in User
+  reporter User  @relation("ReportsAsReporter", fields: [reporterId], references: [id], onDelete: Cascade) // Opposite added in User
+
+  @@map("reports")
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  title     String
+  content   String
+  type      NotifType
+  isRead    Boolean   @default(false)
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notifications")
+}
+
+enum NotifType {
+  ORDER
+  CHAT
+  GOAL
+  LEVEL
+  ADMIN
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  action    String
+  resource  String
+  details   Json?
+  createdAt DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@map("audit_logs")
+}

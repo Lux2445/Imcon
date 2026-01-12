@@ -1,0 +1,349 @@
+/*   Gilroy   */
+@font-face {
+  font-family: "Gilroy";
+  src:
+    local("Gilroy ExtraBold"),
+    local("Gilroy-ExtraBold"),
+    url("./../assets/fonts/gilroy/Gilroy-ExtraBold.eot?#iefix")
+      format("embedded-opentype"),
+    url("./../assets/fonts/gilroy/Gilroy-ExtraBold.woff") format("woff"),
+    url("./../assets/fonts/gilroy/Gilroy-ExtraBold.ttf") format("truetype");
+  font-weight: 800;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "Gilroy";
+  src:
+    local("Gilroy Light Italic"),
+    local("Gilroy-LightItalic"),
+    url("./../assets/fonts/gilroy/Gilroy-LightItalic.eot?#iefix")
+      format("embedded-opentype"),
+    url("./../assets/fonts/gilroy/Gilroy-LightItalic.woff") format("woff"),
+    url("./../assets/fonts/gilroy/Gilroy-LightItalic.ttf") format("truetype");
+  font-weight: 300;
+  font-style: italic;
+}
+
+@font-face {
+  font-family: "Gilroy";
+  src:
+    local("Gilroy Thin Italic"),
+    local("Gilroy-ThinItalic"),
+    url("./../assets/fonts/gilroy/Gilroy-ThinItalic.eot?#iefix")
+      format("embedded-opentype"),
+    url("./../assets/fonts/gilroy/Gilroy-ThinItalic.woff") format("woff"),
+    url("./../assets/fonts/gilroy/Gilroy-ThinItalic.ttf") format("truetype");
+  font-weight: 100;
+  font-style: italic;
+}
+
+@font-face {
+  font-family: "Gilroy";
+  src:
+    local("Gilroy Black Italic"),
+    local("Gilroy-BlackItalic"),
+    url("./../assets/fonts/gilroy/Gilroy-BlackItalic.eot?#iefix")
+      format("embedded-opentype"),
+    url("./../assets/fonts/gilroy/Gilroy-BlackItalic.woff") format("woff"),
+    url("./../assets/fonts/gilroy/Gilroy-BlackItalic.ttf") format("truetype");
+  font-weight: 900;
+  font-style: italic;
+}
+
+@font-face {
+  font-family: "Gilroy";
+  src:
+    local("Gilroy Bold Italic"),
+    local("Gilroy-BoldItalic"),
+    url("./../assets/fonts/gilroy/Gilroy-BoldItalic.eot?#iefix")
+      format("embedded-opentype"),
+    url("./../assets/fonts/gilroy/Gilroy-BoldItalic.woff") format("woff"),
+    url("./../assets/fonts/gilroy/Gilroy-BoldItalic.ttf") format("truetype");
+  font-weight: bold;
+  font-style: italic;
+}
+
+@font-face {
+  font-family: "Gilroy";
+  src:
+    local("Gilroy SemiBold"),
+    local("Gilroy-SemiBold"),
+    url("./../assets/fonts/gilroy/Gilroy-SemiBold.eot?#iefix")
+      format("embedded-opentype"),
+    url("./../assets/fonts/gilroy/Gilroy-SemiBold.woff") format("woff"),
+    url("./../assets/fonts/gilroy/Gilroy-SemiBold.ttf") format("truetype");
+  font-weight: 600;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "Gilroy";
+  src:
+    local("Gilroy UltraLight Italic"),
+    local("Gilroy-UltraLightItalic"),
+    url("./../assets/fonts/gilroy/Gilroy-UltraLightItalic.eot?#iefix")
+      format("embedded-opentype"),
+    url("./../assets/fonts/gilroy/Gilroy-UltraLightItalic.woff") format("woff"),
+    url("./../assets/fonts/gilroy/Gilroy-UltraLightItalic.ttf")
+      format("truetype");
+  font-weight: 200;
+  font-style: italic;
+}
+
+@font-face {
+  font-family: "Gilroy";
+  src:
+    local("Gilroy SemiBold Italic"),
+    local("Gilroy-SemiBoldItalic"),
+    url("./../assets/fonts/gilroy/Gilroy-SemiBoldItalic.eot?#iefix")
+      format("embedded-opentype"),
+    url("./../assets/fonts/gilroy/Gilroy-SemiBoldItalic.woff") format("woff"),
+    url("./../assets/fonts/gilroy/Gilroy-SemiBoldItalic.ttf") format("truetype");
+  font-weight: 600;
+  font-style: italic;
+}
+
+@font-face {
+  font-family: "Gilroy";
+  src:
+    local("Gilroy Light"),
+    local("Gilroy-Light"),
+    url("./../assets/fonts/gilroy/Gilroy-Light.eot?#iefix")
+      format("embedded-opentype"),
+    url("./../assets/fonts/gilroy/Gilroy-Light.woff") format("woff"),
+    url("./../assets/fonts/gilroy/Gilroy-Light.ttf") format("truetype");
+  font-weight: 300;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "Gilroy";
+  src:
+    local("Gilroy Medium Italic"),
+    local("Gilroy-MediumItalic"),
+    url("./../assets/fonts/gilroy/Gilroy-MediumItalic.eot?#iefix")
+      format("embedded-opentype"),
+    url("./../assets/fonts/gilroy/Gilroy-MediumItalic.woff") format("woff"),
+    url("./../assets/fonts/gilroy/Gilroy-MediumItalic.ttf") format("truetype");
+  font-weight: 500;
+  font-style: italic;
+}
+
+@font-face {
+  font-family: "Gilroy";
+  src:
+    local("Gilroy ExtraBold Italic"),
+    local("Gilroy-ExtraBoldItalic"),
+    url("./../assets/fonts/gilroy/Gilroy-ExtraBoldItalic.eot?#iefix")
+      format("embedded-opentype"),
+    url("./../assets/fonts/gilroy/Gilroy-ExtraBoldItalic.woff") format("woff"),
+    url("./../assets/fonts/gilroy/Gilroy-ExtraBoldItalic.ttf")
+      format("truetype");
+  font-weight: 800;
+  font-style: italic;
+}
+
+@font-face {
+  font-family: "Gilroy";
+  src:
+    local("Gilroy Regular"),
+    local("Gilroy-Regular"),
+    url("./../assets/fonts/gilroy/Gilroy-Regular.eot?#iefix")
+      format("embedded-opentype"),
+    url("./../assets/fonts/gilroy/Gilroy-Regular.woff") format("woff"),
+    url("./../assets/fonts/gilroy/Gilroy-Regular.ttf") format("truetype");
+  font-weight: normal;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "Gilroy";
+  src:
+    local("Gilroy Medium"),
+    local("Gilroy-Medium"),
+    url("./../assets/fonts/gilroy/Gilroy-Medium.eot?#iefix")
+      format("embedded-opentype"),
+    url("./../assets/fonts/gilroy/Gilroy-Medium.woff") format("woff"),
+    url("./../assets/fonts/gilroy/Gilroy-Medium.ttf") format("truetype");
+  font-weight: 500;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "Gilroy";
+  src:
+    local("Gilroy Regular Italic"),
+    local("Gilroy-RegularItalic"),
+    url("./../assets/fonts/gilroy/Gilroy-RegularItalic.eot?#iefix")
+      format("embedded-opentype"),
+    url("./../assets/fonts/gilroy/Gilroy-RegularItalic.woff") format("woff"),
+    url("./../assets/fonts/gilroy/Gilroy-RegularItalic.ttf") format("truetype");
+  font-weight: normal;
+  font-style: italic;
+}
+
+@font-face {
+  font-family: "Gilroy";
+  src:
+    local("Gilroy UltraLight"),
+    local("Gilroy-UltraLight"),
+    url("./../assets/fonts/gilroy/Gilroy-UltraLight.eot?#iefix")
+      format("embedded-opentype"),
+    url("./../assets/fonts/gilroy/Gilroy-UltraLight.woff") format("woff"),
+    url("./../assets/fonts/gilroy/Gilroy-UltraLight.ttf") format("truetype");
+  font-weight: 200;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "Gilroy";
+  src:
+    local("Gilroy Bold"),
+    local("Gilroy-Bold"),
+    url("./../assets/fonts/gilroy/Gilroy-Bold.eot?#iefix")
+      format("embedded-opentype"),
+    url("./../assets/fonts/gilroy/Gilroy-Bold.woff") format("woff"),
+    url("./../assets/fonts/gilroy/Gilroy-Bold.ttf") format("truetype");
+  font-weight: bold;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "Gilroy";
+  src:
+    local("Gilroy Thin"),
+    local("Gilroy-Thin"),
+    url("./../assets/fonts/gilroy/Gilroy-Thin.eot?#iefix")
+      format("embedded-opentype"),
+    url("./../assets/fonts/gilroy/Gilroy-Thin.woff") format("woff"),
+    url("./../assets/fonts/gilroy/Gilroy-Thin.ttf") format("truetype");
+  font-weight: 100;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "Gilroy";
+  src:
+    local("Gilroy Black"),
+    local("Gilroy-Black"),
+    url("./../assets/fonts/gilroy/Gilroy-Black.eot?#iefix")
+      format("embedded-opentype"),
+    url("./../assets/fonts/gilroy/Gilroy-Black.woff") format("woff"),
+    url("./../assets/fonts/gilroy/Gilroy-Black.ttf") format("truetype");
+  font-weight: 900;
+  font-style: normal;
+}
+
+/*   Nunito Sans   */
+@font-face {
+  font-family: "Nunito Sans";
+  src: url("./../assets/fonts/nunito-sans/NunitoSans_10pt-Regular.ttf")
+    format("truetype");
+  font-weight: normal;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "Nunito Sans";
+  src: url("./../assets/fonts/nunito-sans/NunitoSans_10pt-Light.ttf")
+    format("truetype");
+  font-weight: 300;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "Nunito Sans";
+  src: url("./../assets/fonts/nunito-sans/NunitoSans_10pt-LightItalic.ttf")
+    format("truetype");
+  font-weight: 300;
+  font-style: italic;
+}
+
+@font-face {
+  font-family: "Nunito Sans";
+  src: url("./../assets/fonts/nunito-sans/NunitoSans_10pt-BlackItalic.ttf")
+    format("truetype");
+  font-weight: 900;
+  font-style: italic;
+}
+
+@font-face {
+  font-family: "Nunito Sans";
+  src: url("./../assets/fonts/nunito-sans/NunitoSans_10pt-SemiBold.ttf")
+    format("truetype");
+  font-weight: 600;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "Nunito Sans";
+  src: url("./../assets/fonts/nunito-sans/NunitoSans_10pt-Bold.ttf")
+    format("truetype");
+  font-weight: bold;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "Nunito Sans";
+  src: url("./../assets/fonts/nunito-sans/NunitoSans_10pt-ExtraBold.ttf")
+    format("truetype");
+  font-weight: 800;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "Nunito Sans";
+  src: url("./../assets/fonts/nunito-sans/NunitoSans_10pt-SemiBoldItalic.ttf")
+    format("truetype");
+  font-weight: 600;
+  font-style: italic;
+}
+
+@font-face {
+  font-family: "Nunito Sans";
+  src: url("./../assets/fonts/nunito-sans/NunitoSans_10pt-Black.ttf")
+    format("truetype");
+  font-weight: 900;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "Nunito Sans";
+  src: url("./../assets/fonts/nunito-sans/NunitoSans_10pt-ExtraLightItalic.ttf")
+    format("truetype");
+  font-weight: 200;
+  font-style: italic;
+}
+
+@font-face {
+  font-family: "Nunito Sans";
+  src: url("./../assets/fonts/nunito-sans/NunitoSans_10pt-ExtraLight.ttf")
+    format("truetype");
+  font-weight: 200;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: "Nunito Sans";
+  src: url("./../assets/fonts/nunito-sans/NunitoSans_10pt-BoldItalic.ttf")
+    format("truetype");
+  font-weight: bold;
+  font-style: italic;
+}
+
+@font-face {
+  font-family: "Nunito Sans";
+  src: url("./../assets/fonts/nunito-sans/NunitoSans_10pt-ExtraBoldItalic.ttf")
+    format("truetype");
+  font-weight: 800;
+  font-style: italic;
+}
+
+@font-face {
+  font-family: "Nunito Sans";
+  src: url("./../assets/fonts/nunito-sans/NunitoSans_10pt-Italic.ttf")
+    format("truetype");
+  font-weight: normal;
+  font-style: italic;
+}

@@ -1,0 +1,23 @@
+.container {
+  height: 6rem;
+  display: flex;
+  padding: 2rem 1.5rem 2rem 0;
+  position: relative;
+  align-items: center;
+  background-color: #fff;
+  justify-content: flex-end;
+}
+
+.logOutButton {
+  display: flex;
+  gap: 1rem;
+  padding: 0.8rem 1.6rem;
+  background-color: #2563eb;
+  color: white;
+  border: none;
+  border-radius: 0.6rem;
+  cursor: pointer;
+  font-size: 1.6rem;
+  justify-content: center;
+  align-items: center;
+}

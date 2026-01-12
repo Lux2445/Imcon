@@ -1,0 +1,136 @@
+.alertsWrapper {
+  position: absolute;
+  top: 1.5rem;
+  right: 2rem;
+  display: flex;
+  flex-direction: column;
+  z-index: 2;
+
+  transition: all 0.5s ease;
+}
+
+.alertWrapper {
+  display: flex;
+  width: 26rem;
+  min-height: 6rem;
+  padding: 1rem 2rem;
+  padding-right: 3rem;
+
+  margin-bottom: 1rem;
+  /* justify-content: center; */
+  align-items: center;
+  flex-shrink: 0;
+  border-radius: 1rem;
+  position: relative;
+  cursor: pointer;
+
+  box-shadow: 0px 2px 6px 2px rgba(39, 37, 39, 0.15);
+
+  opacity: 0;
+  transform: translateY(-20px);
+  animation: slideIn 0.5s forwards;
+  transition:
+    opacity 0.5s ease-out,
+    transform 0.5s ease-out,
+    scale 0.5s ease-out;
+}
+
+.alertWrapper:hover {
+  scale: 1.05;
+}
+
+.alertSuccess {
+  background: rgba(218, 250, 217, 1);
+}
+
+.alertSimple {
+  background: rgba(181, 250, 255, 0.3);
+}
+
+.alertDanger {
+  opacity: 0;
+  background: rgba(255, 181, 182, 0.9);
+}
+
+.alertText {
+  color: rgba(13, 53, 69, 1);
+
+  /* web/body */
+  font-family: "Noto Sans JP";
+  font-size: 1.4rem;
+  font-style: normal;
+  font-weight: 400;
+  line-height: 2rem;
+  /* 142.857% */
+  transition: color 0.5s ease-out;
+}
+
+.xWrapper {
+  width: 2.4rem;
+  height: 2.4rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
+  top: 3px;
+  cursor: pointer;
+  right: 3px;
+}
+
+.xIcon {
+  color: #0d3545;
+  font-size: 1.6rem;
+}
+
+@keyframes slideIn {
+  0% {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeOut {
+  0% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  25% {
+    opacity: 0.75;
+    background: #fff;
+    box-shadow: none;
+  }
+
+  100% {
+    background: #fff;
+    opacity: 0;
+    transform: translateY(-50px);
+  }
+}
+
+@keyframes fadeOutText {
+  0% {
+    color: #fff;
+  }
+
+  50% {
+    color: #e9e9e9;
+  }
+
+  100% {
+    color: #fff;
+  }
+}
+
+.fadeAnimation {
+  animation: fadeOut 0.5s forwards;
+}
+
+.fadeTextAnimation {
+  animation: fadeOutText 0.5s forwards;
+}

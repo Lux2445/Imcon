@@ -1,0 +1,142 @@
+.button {
+  cursor: pointer;
+}
+
+.icon {
+  color: #ffffff;
+  height: 2rem;
+  min-width: 2rem;
+  display: flex !important;
+  justify-content: center;
+  align-items: center;
+}
+
+.stopIcon {
+  width: 3rem;
+  height: 3rem;
+}
+
+.button[disabled] {
+  background: var(--btn-primary-inactive, #e0e8f0);
+  cursor: not-allowed;
+}
+
+.danger {
+  background: #e12e2e;
+}
+
+.danger:hover {
+  background: #f05b5b;
+}
+
+.danger:active {
+  background: #c32a2a;
+}
+
+.danger[disabled]:hover {
+  background: var(--btn-primary-inactive, #e0e8f0);
+}
+
+.primary {
+  background: var(--btn-primary-default, #0c63e7);
+}
+
+.primary:hover {
+  background: var(--btn-primary-hover, #2785d9);
+}
+
+.primary:active {
+  background: var(--btn-primary-pressed, #11528c);
+}
+
+.primary[disabled]:hover {
+  background: var(--btn-primary-inactive, #e0e8f0);
+}
+
+.simple {
+  background: var(--btn-secondary-default, #56c9f7);
+}
+
+.simple:hover {
+  background: var(--btn-secondary-hover, #88d7f7);
+}
+
+.simple:active {
+  background: var(--btn-secondary-pressed, #45b2de);
+}
+
+.simple[disabled]:hover {
+  background: var(--btn-primary-inactive, #e0e8f0);
+}
+
+.link {
+  background: transparent;
+  color: var(--btn-primary-default, #1e73be);
+}
+
+.link:hover {
+  color: var(--btn-primary-hover, #2785d9);
+}
+
+.link:active {
+  color: var(--btn-primary-pressed, #11528c);
+}
+
+.link[disabled] {
+  color: var(--btn-primary-inactive, #e0e8f0);
+  background: transparent;
+}
+
+.linkDanger {
+  background: transparent;
+  color: var(--btn-primary-default, #e12e2e);
+}
+
+.linkDanger:hover {
+  color: var(--btn-primary-hover, #f05b5b);
+}
+
+.linkDanger:active {
+  color: var(--btn-primary-pressed, #c32a2a);
+}
+
+.linkDanger[disabled]:hover {
+  color: var(--btn-primary-inactive, #e0e8f0);
+  background: transparent;
+}
+
+.voiceIcon {
+  width: 3rem;
+  height: 2.3571rem;
+}
+
+.sendIcon {
+  width: 3rem;
+  height: 3rem;
+}
+
+.send {
+  cursor: pointer;
+  padding: 1rem;
+  border-radius: 3rem;
+  width: 5rem;
+  height: 5rem;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  border: none;
+  margin: 0;
+  background: #1e73be;
+}
+
+.send:hover {
+  background: #2785d9;
+}
+
+.send:active {
+  background: #11528c;
+}
+
+.send[disabled] {
+  background: #e1eff8;
+}

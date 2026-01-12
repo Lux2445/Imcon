@@ -1,0 +1,6 @@
+.dashboardContainer {
+  display: flex;
+  flex-grow: 1;
+  overflow: hidden;
+  flex-direction: column;
+}

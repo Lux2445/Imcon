@@ -1,0 +1,22 @@
+.sidebarNav {
+  gap: 1rem;
+  display: flex;
+  flex-direction: column;
+  background-color: #fff;
+}
+
+.sidebarIcon {
+  display: flex;
+  align-items: center;
+  padding: 1.4rem 2rem;
+  justify-content: center;
+}
+
+.active {
+  border-left: 0.4rem solid #0c63e7;
+  color: #0c63e7;
+}
+
+.inactive {
+  color: #b2b2b2;
+}
