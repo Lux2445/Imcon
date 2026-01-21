@@ -9,10 +9,12 @@ import LinearGradient from 'react-native-linear-gradient';
 import {KeyboardAwareScrollView} from 'react-native-keyboard-aware-scroll-view';
 import {AppAlert} from '../../ui-component/app-alert/app-alert.component';
 import React from 'react';
+import {useAuth} from '../../contexts/auth-context';
 
 export function SignIn() {
   const styles = useStyle();
   const navigation = NavigationRef;
+  const {register, login} = useAuth();
 
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -27,28 +29,101 @@ export function SignIn() {
   const passwordRef = useRef<any>(null);
   const confirmPasswordRef = useRef<any>(null);
 
-  const handleSignUp = () => {
+  const handleSignUp = async () => {
+    console.log('🚀 === НАЧАЛО РЕГИСТРАЦИИ ===');
+    console.log('📝 Данные формы:', {
+      fullName,
+      email,
+      passwordLength: password.length,
+      confirmPasswordLength: confirmPassword.length,
+    });
+
+    // Валидация паролей
     if (password !== confirmPassword) {
+      console.log('❌ Ошибка: Пароли не совпадают');
       setAlertType('error');
       setAlertMessage('Пароли не совпадают');
       setAlertVisible(true);
       return;
     }
 
-    if (!fullName || !email || !password) {
+    // Валидация длины пароля (мин. 6, как bcrypt обычно)
+    if (password.length < 6) {
+      console.log('❌ Ошибка: Пароль слишком короткий');
       setAlertType('error');
-      setAlertMessage('Пожалуйста, заполните все поля');
+      setAlertMessage('Пароль должен быть минимум 6 символов');
       setAlertVisible(true);
       return;
     }
 
-    setAlertType('success');
-    setAlertMessage('Регистрация успешно завершена!');
-    setAlertVisible(true);
+    // Валидация полей
+    if (!fullName.trim() || !email.trim() || !password) {
+      console.log('❌ Ошибка: Не все поля заполнены');
+      setAlertType('error');
+      setAlertMessage('Пожалуйста, заполните все обязательные поля');
+      setAlertVisible(true);
+      return;
+    }
 
-    setTimeout(() => {
-      navigation.navigate('FirstSelect');
-    }, 600);
+    // Вызов API регистрации
+    try {
+      console.log('📤 Отправка запроса на /auth/register...');
+      const registerResult = await register(email, password, fullName);
+      console.log('📥 Ответ от register:', registerResult);
+
+      if (registerResult.success) {
+        console.log('✅ Регистрация успешна! userId:', registerResult.userId);
+        console.log('🔄 Авто-логин под новым аккаунтом...');
+
+        // Авто-логин
+        const loginResult = await login(email, password);
+        console.log('📥 Ответ от login:', loginResult);
+
+        if (loginResult.success) {
+          console.log('✅ Авто-логин успешен! User:', loginResult.user);
+          setAlertType('success');
+          setAlertMessage('Регистрация и вход успешны! Добро пожаловать!');
+          setAlertVisible(true);
+
+          setTimeout(() => {
+            console.log('➡️ Переход на FirstSelect (авторизован)');
+            navigation.navigate('FirstSelect');
+            setAlertVisible(false);
+          }, 2000);
+        } else {
+          console.log('❌ Авто-логин провалился:', loginResult.error);
+          setAlertType('error');
+          setAlertMessage(
+            'Регистрация ок, но вход не удался. Попробуйте войти вручную.',
+          );
+          setAlertVisible(true);
+        }
+      } else {
+        console.log('❌ Ошибка от register API:', registerResult.error);
+        setAlertType('error');
+        setAlertMessage(
+          registerResult.error || 'Неизвестная ошибка регистрации',
+        );
+        setAlertVisible(true);
+      }
+    } catch (error: any) {
+      console.log('💥 ПОЛНАЯ ОШИБКА РЕГИСТРАЦИИ:', error);
+      console.log('💥 Детали:', {
+        message: error.message,
+        response: error.response
+          ? {
+              status: error.response.status,
+              data: error.response.data,
+            }
+          : 'No response',
+      });
+      setAlertType('error');
+      setAlertMessage(
+        error.message || 'Ошибка регистрации. Проверьте соединение.',
+      );
+      setAlertVisible(true);
+    }
+    console.log('🏁 === КОНЕЦ РЕГИСТРАЦИИ ===');
   };
 
   return (
@@ -100,7 +175,7 @@ export function SignIn() {
                   label="Пароль"
                   value={password}
                   onChangeText={setPassword}
-                  placeholder="Введите пароль"
+                  placeholder="Введите пароль (мин. 6 символов)"
                   type="password"
                   returnKeyType="next"
                   onSubmitEditing={() => confirmPasswordRef.current?.focus()}
@@ -135,7 +210,6 @@ export function SignIn() {
           </View>
         </KeyboardAwareScrollView>
 
-        {/* Кастомный alert */}
         <AppAlert
           visible={alertVisible}
           message={alertMessage}

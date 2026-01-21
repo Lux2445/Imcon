@@ -4,6 +4,7 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   ViewStyle,
+  StyleProp,
 } from 'react-native';
 import {useButtonStyles} from './button.styles.module';
 
@@ -15,7 +16,7 @@ interface ButtonProps {
   size?: ButtonSize;
   disabled?: boolean;
   loading?: boolean;
-  style?: ViewStyle;
+  style?: StyleProp<ViewStyle>;
 }
 
 export function Button({

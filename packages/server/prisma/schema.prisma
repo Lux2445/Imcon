@@ -4,45 +4,49 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+  url      = env("DATABASE_URL")
 }
 
 model User {
-  id           String     @id @default(cuid())
-  email        String     @unique
-  password     String
-  name         String?
-  gender       String?
-  roles        Json
-  status       UserStatus @default(AVAILABLE)
-  workingHours Json?
-  rating       Float      @default(0.0)
-  xp           Int        @default(0)
-  level        Int        @default(1)
-  createdAt    DateTime   @default(now())
-  updatedAt    DateTime   @updatedAt
-  deletedAt    DateTime?
-  isBlocked    Boolean    @default(false)
-  refreshToken String?
-  lastLoginAt  DateTime?
-
-  // Relations (добавлены missing opposite fields)
-  ordersAsEmployer  Order[]             @relation("EmployerOrders")
-  applications      Application[]
-  chats             ChatParticipant[]
-  transactions      Transaction[]
-  financeGoals      FinanceGoal[]
-  challengeProgress ChallengeProgress[]
-  xpHistory         XpHistory[]
-  achievements      AchievementUnlock[]
-  posts             Post[]
-  notifications     Notification[]
-  auditLogs         AuditLog[]
-  messages          Message[] // Opposite for Message.user
-  likes             Like[] // Opposite for Like.user
-  comments          Comment[] // Opposite for Comment.user
-  reportsAsUser     Report[] // Opposite for Report.user
-  reportsAsReporter Report[]            @relation("ReportsAsReporter") // Opposite for Report.reporter
-
+  id            String        @id @default(cuid())
+  email         String        @unique
+  password      String
+  name          String?
+  gender        String?
+  dateOfBirth   DateTime?     // НОВОЕ: Дата рождения
+  education     String?       // НОВОЕ: Место учебы
+  skills        Json?         // НОВОЕ: Навыки (массив строк)
+  roles         Json
+  status        UserStatus    @default(AVAILABLE)
+  workingHours  Json?
+  rating        Float         @default(0.0)
+  xp            Int           @default(0)
+  level         Int           @default(1)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  deletedAt     DateTime?
+  isBlocked     Boolean       @default(false)
+  refreshToken  String?
+  lastLoginAt   DateTime?
+  
+  // Relations
+  ordersAsEmployer     Order[]
+  applications         Application[]
+  chats                ChatParticipant[]
+  transactions         Transaction[]
+  financeGoals         FinanceGoal[]
+  challengeProgress    ChallengeProgress[]
+  xpHistory            XpHistory[]
+  achievements         AchievementUnlock[]
+  posts                Post[]
+  notifications        Notification[]
+  auditLogs           AuditLog[]
+  messages            Message[]
+  likes               Like[]
+  comments            Comment[]
+  reportsAsUser       Report[]
+  reportsAsReporter   Report[] @relation("ReportsAsReporter")
+  
   @@map("users")
 }
 
@@ -53,22 +57,21 @@ enum UserStatus {
 }
 
 model Order {
-  id           String      @id @default(cuid())
-  title        String
-  description  String
-  difficulty   Int
-  expectedTime Int
-  status       OrderStatus @default(DRAFT)
-  createdAt    DateTime    @default(now())
-  updatedAt    DateTime    @updatedAt
-  deletedAt    DateTime?
-  employerId   String
-
-  employer     User          @relation("EmployerOrders", fields: [employerId], references: [id], onDelete: Cascade)
-  applications Application[]
-  chats        Chat[] // Opposite added in Chat
-  transactions Transaction[]
-
+  id            String        @id @default(cuid())
+  title         String
+  description   String
+  difficulty    Int
+  expectedTime  Int
+  status        OrderStatus   @default(DRAFT)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  deletedAt     DateTime?
+  employerId    String
+  employer      User          @relation("EmployerOrders", fields: [employerId], references: [id], onDelete: Cascade)
+  applications  Application[]
+  chats         Chat[]
+  transactions  Transaction[]
+  
   @@map("orders")
 }
 
@@ -87,10 +90,10 @@ model Application {
   status    AppStatus @default(PENDING)
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
-
-  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
-
+  
+  order     Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
   @@unique([orderId, userId])
   @@map("applications")
 }
@@ -102,17 +105,16 @@ enum AppStatus {
 }
 
 model Chat {
-  id        String   @id @default(cuid())
-  orderId   String? // Null for admin/dev chats
+  id        String     @id @default(cuid())
+  orderId   String?
   type      ChatType
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-
-  // Relations (added opposite for Order)
-  order        Order?            @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  
+  order       Order?            @relation(fields: [orderId], references: [id], onDelete: SetNull)
   participants ChatParticipant[]
-  messages     Message[]
-
+  messages    Message[]
+  
   @@map("chats")
 }
 
@@ -123,30 +125,30 @@ enum ChatType {
 }
 
 model ChatParticipant {
-  id       String   @id @default(cuid())
-  chatId   String
-  userId   String
-  joinedAt DateTime @default(now())
-  lastRead DateTime @default(now())
-
-  chat Chat @relation(fields: [chatId], references: [id], onDelete: Cascade)
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
+  id        String   @id @default(cuid())
+  chatId    String
+  userId    String
+  joinedAt  DateTime @default(now())
+  lastRead  DateTime @default(now())
+  
+  chat      Chat     @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
   @@unique([chatId, userId])
   @@map("chat_participants")
 }
 
 model Message {
-  id      String   @id @default(cuid())
-  chatId  String
-  userId  String
-  content String
-  sentAt  DateTime @default(now())
-  isRead  Boolean  @default(false)
-
-  chat Chat @relation(fields: [chatId], references: [id], onDelete: Cascade)
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade) // Opposite added in User
-
+  id        String   @id @default(cuid())
+  chatId    String
+  senderId  String
+  content   String
+  sentAt    DateTime @default(now())
+  isRead    Boolean  @default(false)
+  
+  chat      Chat     @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  sender    User     @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  
   @@map("messages")
 }
 
@@ -158,10 +160,10 @@ model Transaction {
   amount      Float
   description String?
   createdAt   DateTime  @default(now())
-
-  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  order Order? @relation(fields: [orderId], references: [id], onDelete: SetNull)
-
+  
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  order       Order?    @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  
   @@map("transactions")
 }
 
@@ -181,24 +183,24 @@ model FinanceGoal {
   completedAt   DateTime?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
+  
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
   @@map("finance_goals")
 }
 
 model Challenge {
-  id          String    @id @default(cuid())
+  id          String              @id @default(cuid())
   title       String
   description String
   conditions  Json
   rewardXp    Int
-  isActive    Boolean   @default(true)
-  startsAt    DateTime  @default(now())
+  isActive    Boolean             @default(true)
+  startsAt    DateTime            @default(now())
   endsAt      DateTime?
-
-  progress ChallengeProgress[]
-
+  
+  progress    ChallengeProgress[]
+  
   @@map("challenges")
 }
 
@@ -209,10 +211,10 @@ model ChallengeProgress {
   progress    Json
   completed   Boolean   @default(false)
   completedAt DateTime?
-
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  challenge Challenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
-
+  
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  challenge   Challenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  
   @@unique([userId, challengeId])
   @@map("challenge_progress")
 }
@@ -223,34 +225,34 @@ model XpHistory {
   amount    Int
   reason    String
   createdAt DateTime @default(now())
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
+  
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
   @@map("xp_history")
 }
 
 model Achievement {
-  id          String  @id @default(cuid())
+  id          String              @id @default(cuid())
   title       String
   description String
   badgeUrl    String?
   requiredXp  Int?
   conditions  Json?
-
-  unlocks AchievementUnlock[]
-
+  
+  unlocks     AchievementUnlock[]
+  
   @@map("achievements")
 }
 
 model AchievementUnlock {
-  id            String   @id @default(cuid())
+  id            String      @id @default(cuid())
   userId        String
   achievementId String
-  unlockedAt    DateTime @default(now())
-
-  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
-  achievement Achievement @relation(fields: [achievementId], references: [id], onDelete: Cascade)
-
+  unlockedAt    DateTime    @default(now())
+  
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievement   Achievement @relation(fields: [achievementId], references: [id], onDelete: Cascade)
+  
   @@unique([userId, achievementId])
   @@map("achievement_unlocks")
 }
@@ -263,12 +265,12 @@ model Post {
   updatedAt DateTime  @updatedAt
   deletedAt DateTime?
   isHidden  Boolean   @default(false)
-
-  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  likes    Like[]
-  comments Comment[]
-  reports  Report[]
-
+  
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  likes     Like[]
+  comments  Comment[]
+  reports   Report[]
+  
   @@map("posts")
 }
 
@@ -277,43 +279,43 @@ model Like {
   postId    String
   userId    String
   createdAt DateTime @default(now())
-
-  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade) // Opposite added in User
-
+  
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
   @@unique([postId, userId])
   @@map("likes")
 }
 
 model Comment {
-  id        String   @id @default(cuid())
+  id        String    @id @default(cuid())
   postId    String
   userId    String
   content   String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  parentId  String? // For self-referential
-
-  post    Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
-  user    User      @relation(fields: [userId], references: [id], onDelete: Cascade) // Opposite added in User
-  replies Comment[] @relation("CommentReplies") // Self-referential
-  parent  Comment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: SetNull) // Opposite for replies
-
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  parentId  String?
+  
+  post      Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  replies   Comment[] @relation("CommentReplies")
+  parent    Comment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: SetNull)
+  
   @@map("comments")
 }
 
 model Report {
-  id         String   @id @default(cuid())
+  id         String    @id @default(cuid())
   postId     String?
   userId     String?
   reporterId String
   reason     String
-  createdAt  DateTime @default(now())
-
-  post     Post? @relation(fields: [postId], references: [id], onDelete: SetNull)
-  user     User? @relation(fields: [userId], references: [id], onDelete: Cascade) // Opposite added in User
-  reporter User  @relation("ReportsAsReporter", fields: [reporterId], references: [id], onDelete: Cascade) // Opposite added in User
-
+  createdAt  DateTime  @default(now())
+  
+  post       Post?     @relation(fields: [postId], references: [id], onDelete: SetNull)
+  user       User?     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reporter   User      @relation("ReportsAsReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  
   @@map("reports")
 }
 
@@ -325,9 +327,9 @@ model Notification {
   type      NotifType
   isRead    Boolean   @default(false)
   createdAt DateTime  @default(now())
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-
+  
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
   @@map("notifications")
 }
 
@@ -340,14 +342,14 @@ enum NotifType {
 }
 
 model AuditLog {
-  id        String   @id @default(cuid())
+  id        String    @id @default(cuid())
   userId    String?
   action    String
   resource  String
   details   Json?
-  createdAt DateTime @default(now())
-
-  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
-
+  createdAt DateTime  @default(now())
+  
+  user      User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  
   @@map("audit_logs")
 }

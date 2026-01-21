@@ -1,18 +1,17 @@
 version: "3.0"
-
 services:
-  postgres:
-    image: "postgres:alpine"
-    container_name: "docmed-pg"
+  db:
+    image: postgres:15
+    container_name: imcon-db
+    restart: always
+    environment:
+      POSTGRES_DB: imcon_dev
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: P@ND@_0928
     ports:
       - "5432:5432"
-    environment:
-      POSTGRES_DB: "DocMed"
-      POSTGRES_USER: "DocMed"
-      POSTGRES_PASSWORD: "DocMed!"
     volumes:
-      - docmed-pg-data:/var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql/data
 
 volumes:
-  docmed-pg-data:
-    external: true
+  postgres_data:

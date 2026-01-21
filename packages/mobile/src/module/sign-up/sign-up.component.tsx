@@ -9,10 +9,13 @@ import LinearGradient from 'react-native-linear-gradient';
 import {KeyboardAwareScrollView} from 'react-native-keyboard-aware-scroll-view';
 import {AppAlert} from '../../ui-component/app-alert/app-alert.component';
 import React from 'react';
+import {useAuth} from '../../contexts/auth-context'; // Хук для логина
 
 export function SignUp() {
+  // Компонент для входа (SignIn)
   const styles = useStyle();
   const navigation = NavigationRef;
+  const {login} = useAuth(); // Хук для входа
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -21,9 +24,14 @@ export function SignUp() {
   const [alertMessage, setAlertMessage] = useState('');
   const [alertType, setAlertType] = useState<'error' | 'success'>('error');
 
-  const handleSignUp = () => {
+  const handleSignUp = async () => {
+    // Функция для входа
+    console.log('🚀 === НАЧАЛО ВХОДА ===');
+    console.log('📝 Данные формы:', {email, passwordLength: password.length});
+
     // Проверка на пустые поля
-    if (!email || !password) {
+    if (!email.trim() || !password) {
+      console.log('❌ Ошибка: Не все поля заполнены');
       setAlertMessage('Пожалуйста, заполните все поля');
       setAlertType('error');
       setAlertVisible(true);
@@ -33,20 +41,50 @@ export function SignUp() {
     // Проверка корректного email
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email)) {
+      console.log('❌ Ошибка: Некорректный email');
       setAlertMessage('Введите корректный email');
       setAlertType('error');
       setAlertVisible(true);
       return;
     }
 
-    // Успешная регистрация
-    setAlertMessage('Вход выполнен успешно!');
-    setAlertType('success');
-    setAlertVisible(true);
+    // Вызов API входа
+    try {
+      console.log('📤 Отправка запроса на /auth/login...');
+      const result = await login(email, password);
+      console.log('📥 Ответ от login:', result);
 
-    setTimeout(() => {
-      navigation.navigate('DrawerNavigator');
-    }, 600);
+      if (result.success) {
+        console.log('✅ Вход успешен! User:', result.user);
+        setAlertMessage('Вход выполнен успешно!');
+        setAlertType('success');
+        setAlertVisible(true);
+
+        // Таймаут для показа алерта, затем переход
+        setTimeout(() => {
+          console.log('➡️ Переход на DrawerNavigator');
+          navigation.navigate('DrawerNavigator');
+          setAlertVisible(false);
+        }, 1500); // Короткий таймаут для входа
+      } else {
+        console.log('❌ Ошибка от API:', result.error);
+        setAlertMessage(result.error || 'Неизвестная ошибка входа');
+        setAlertType('error');
+        setAlertVisible(true);
+      }
+    } catch (error: any) {
+      console.log('💥 ПОЛНАЯ ОШИБКА ВХОДА:', error);
+      console.log('💥 Детали:', {
+        message: error.message,
+        response: error.response
+          ? {status: error.response.status, data: error.response.data}
+          : 'Network error',
+      });
+      setAlertMessage(error.message || 'Ошибка входа. Проверьте данные.');
+      setAlertType('error');
+      setAlertVisible(true);
+    }
+    console.log('🏁 === КОНЕЦ ВХОДА ===');
   };
 
   return (
@@ -76,7 +114,7 @@ export function SignUp() {
                   placeholder="Введите email"
                   type="email"
                   returnKeyType="next"
-                  onSubmitEditing={() => {}}
+                  onSubmitEditing={() => {}} // Можно добавить фокус на password
                 />
               </View>
 
@@ -87,8 +125,8 @@ export function SignUp() {
                   onChangeText={setPassword}
                   placeholder="Введите пароль"
                   type="password"
-                  returnKeyType="next"
-                  onSubmitEditing={() => {}}
+                  returnKeyType="go"
+                  onSubmitEditing={handleSignUp} // Enter = войти
                 />
               </View>
 
@@ -102,6 +140,7 @@ export function SignUp() {
               <TouchableOpacity
                 style={styles.linkContainer}
                 onPress={() => navigation.navigate('SignIn')}>
+                {/* 'SignIn' для регистрации */}
                 <Text style={styles.signInLink}>
                   Еще нет аккаунта? Зарегистрируйтесь
                 </Text>

@@ -141,8 +141,6 @@ function Feed() {
   );
 }
 
-/* ================= CHATS ================= */
-
 function Chats() {
   const styles = useStyle();
 

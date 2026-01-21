@@ -1,4 +1,5 @@
 import "dotenv/config"
+
 import Fastify, { FastifyRequest } from "fastify"
 import jwt, { FastifyJwtVerifyOptions } from "@fastify/jwt"
 import cors from "@fastify/cors"
@@ -70,8 +71,49 @@ fastify.addHook("preHandler", async (request, reply) => {
     if (!payload) return reply.code(401).send({ error: "Не авторизован" })
     request.decodedUser = payload
 
+    const protectedRoutes = [
+      "/profile",
+      "/orders",
+      "/orders/:id",
+      "/chats",
+      "/chats/:id",
+      "/chats/:id/messages",
+      "/posts",
+      "/posts/:id",
+      "/posts/:id/like",
+      "/posts/:postId/comments",
+      "/finance",
+      "/transactions",
+      "/finance-goals",
+      "/finance-goals/:id",
+      "/challenges",
+      "/challenges/:id/progress",
+      "/xp-history",
+      "/achievements",
+      "/notifications",
+      "/notifications/:id",
+      "/applications",
+      "/applications/:id",
+      "/ml/match",
+      "/ml/fraud",
+      "/ws/chats/:id",
+      "/admin/users",
+      "/admin/logs",
+      "/admin/users/:id/block",
+      "/admin/posts/:id/hide",
+      "/admin/users/:id/xp",
+    ]
+
+    const urlWithoutParams = request.url.split("?")[0]
+    const isProtected = !protectedRoutes.some((route) => {
+      const escapedRoute = route.replace(/\/:(\w+)/g, "/([^/]+)")
+      const regex = new RegExp(`^${escapedRoute}$`)
+      return regex.test(urlWithoutParams)
+    })
+
     const params = request.params as { id?: string } | undefined
     if (
+      isProtected &&
       params?.id &&
       params.id !== payload.id &&
       !payload.roles.includes("ADMIN")
@@ -97,6 +139,7 @@ fastify.addHook("preHandler", async (request, reply) => {
 fastify.setErrorHandler((error, request, reply) => {
   fastify.log.error(error)
   if (error instanceof Error) {
+    console.error("Детали ошибки:", error.message, error.stack)
     return reply.code(500).send({ error: "Внутренняя ошибка сервера" })
   }
   return reply.code(500).send({ error: "Неизвестная ошибка" })
@@ -516,9 +559,112 @@ fastify.get("/chats", async (request) => {
     where: { participants: { some: { userId } } },
     include: {
       participants: true,
-      messages: { take: 20, orderBy: { sentAt: "desc" } },
+      messages: {
+        take: 20,
+        orderBy: { sentAt: "desc" },
+        include: { sender: { select: { name: true } } },
+      },
     },
   })
+})
+
+fastify.post<{
+  Body: {
+    type: ChatType
+    orderId?: string
+    participantIds: string[]
+  }
+}>("/chats", async (request, reply) => {
+  const { id: creatorId } = request.decodedUser!
+  const { type, orderId, participantIds } = request.body
+
+  if (participantIds.includes(creatorId)) {
+    return reply.code(400).send({ error: "Создатель не может быть участником" })
+  }
+  if (participantIds.length === 0) {
+    return reply.code(400).send({ error: "Требуется хотя бы один участник" })
+  }
+
+  for (const userId of participantIds) {
+    const userExists = await prisma.user.findUnique({ where: { id: userId } })
+    if (!userExists) {
+      return reply
+        .code(404)
+        .send({ error: `Пользователь с ID ${userId} не найден` })
+    }
+  }
+
+  if (type === ChatType.USER_EMPLOYER) {
+    if (!orderId) {
+      return reply
+        .code(400)
+        .send({ error: "orderId обязателен для чатов USER_EMPLOYER" })
+    }
+    const order = await prisma.order.findUnique({ where: { id: orderId } })
+    if (!order) {
+      return reply.code(404).send({ error: "Заказ не найден" })
+    }
+  }
+
+  try {
+    const chat = await prisma.chat.create({
+      data: {
+        type,
+        orderId: orderId || null,
+      },
+    })
+
+    await prisma.chatParticipant.create({
+      data: {
+        chatId: chat.id,
+        userId: creatorId,
+      },
+    })
+
+    await prisma.chatParticipant.createMany({
+      data: participantIds.map((userId) => ({
+        chatId: chat.id,
+        userId,
+      })),
+      skipDuplicates: true,
+    })
+
+    const fullChat = await prisma.chat.findUnique({
+      where: { id: chat.id },
+      include: {
+        participants: {
+          include: {
+            user: {
+              select: { id: true, name: true },
+            },
+          },
+        },
+        messages: { take: 0 },
+      },
+    })
+
+    await prisma.notification.createMany({
+      data: participantIds.map((userId) => ({
+        userId,
+        title: "Приглашение в чат",
+        content: `Вы добавлены в чат: ${type}`,
+        type: NotifType.CHAT,
+      })),
+    })
+
+    return fullChat
+  } catch (err) {
+    console.error("Ошибка создания чата:", err)
+    if (
+      err instanceof Error &&
+      err.message.includes("Unique constraint failed")
+    ) {
+      return reply
+        .code(409)
+        .send({ error: "Чат с этими участниками уже существует" })
+    }
+    return reply.code(500).send({ error: "Не удалось создать чат" })
+  }
 })
 
 fastify.get<{ Params: { id: string } }>(
@@ -528,7 +674,7 @@ fastify.get<{ Params: { id: string } }>(
     return await prisma.message.findMany({
       where: { chatId: id },
       orderBy: { sentAt: "asc" },
-      include: { user: { select: { name: true } } },
+      include: { sender: { select: { name: true } } },
     })
   },
 )
@@ -540,8 +686,12 @@ fastify.post<{ Params: { id: string }; Body: { content: string } }>(
     const { id: userId } = request.decodedUser!
     const { content } = request.body
     const msg = await prisma.message.create({
-      data: { chatId, userId, content },
-      include: { user: { select: { name: true } } },
+      data: {
+        chatId,
+        senderId: userId,
+        content,
+      },
+      include: { sender: { select: { name: true } } },
     })
     await prisma.chatParticipant.updateMany({
       where: { chatId, userId: { not: userId } },
@@ -575,8 +725,12 @@ fastify.register(async (fastify) => {
         const data = JSON.parse(message.toString())
         if (data.type === "send") {
           const newMsg = await prisma.message.create({
-            data: { chatId, userId: data.userId, content: data.content },
-            include: { user: { select: { name: true } } },
+            data: {
+              chatId,
+              senderId: data.userId,
+              content: data.content,
+            },
+            include: { sender: { select: { name: true } } },
           })
           fastify.websocketServer?.clients.forEach((client: any) => {
             if (client.readyState === 1) client.send(JSON.stringify(newMsg))

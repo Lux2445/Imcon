@@ -1,5 +1,5 @@
 {
-  "name": "@DocMed/root",
+  "name": "@Imcon/root",
   "private": true,
   "devDependencies": {
     "ts-node": "^10.9.2",
@@ -9,7 +9,9 @@
   },
   "scripts": {
     "compile": "tsc -b -w",
-    "server": "cd ./packages/server && cross-env  npm run watch",
+    "prisma-gen": "cd ./packages/server && cross-env  npx prisma generate",
+    "prisma-studio": "cd ./packages/server && cross-env  npx prisma studio",
+    "server": "cd ./packages/server && cross-env  npm run dev",
     "mobile": "cd ./packages/mobile && npm start",
     "mobile-ios": "cd ./packages/mobile && npm run ios",
     "mobile-android": "cd ./packages/mobile && npm run android",

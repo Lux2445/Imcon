@@ -8,21 +8,25 @@ import {KeyboardAwareScrollView} from 'react-native-keyboard-aware-scroll-view';
 import {AppSafeAreaView} from '../../../ui-component/app-safe-area-view/app-safe-area-view.component';
 import {AppAlert} from '../../../ui-component/app-alert/app-alert.component';
 import React from 'react';
+import {useAuth} from '../../../contexts/auth-context'; // Хук для user
+import authService from '../../../services/auth-service'; // Импорт сервиса с updateProfile
 
 const GENDER_OPTIONS = [
   {value: 'male', label: 'Мужской'},
   {value: 'female', label: 'Женский'},
-  {value: 'other', label: 'Другое'},
 ];
 
 export function GenderSelect() {
   const styles = useStyle();
   const navigation = NavigationRef;
+  const {user} = useAuth(); // Получаем текущего пользователя (id из токена)
 
   const [selectedGender, setSelectedGender] = useState<string | null>(null);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [alertVisible, setAlertVisible] = useState(false);
   const [alertMessage, setAlertMessage] = useState('');
+  const [alertType, setAlertType] = useState<'error' | 'success'>('error'); // Добавили type для success/error
+  const [isUpdating, setIsUpdating] = useState(false); // Лоадер для API
 
   // Анимации
   const dropdownAnim = useRef(new Animated.Value(0)).current;
@@ -36,15 +40,60 @@ export function GenderSelect() {
     }).start();
   }, [dropdownOpen]);
 
-  const handleContinue = () => {
+  const handleContinue = async () => {
     if (!selectedGender) {
+      console.log('❌ GenderSelect: Пол не выбран');
+      setAlertType('error');
       setAlertMessage('Пожалуйста, выберите пол');
       setAlertVisible(true);
       return;
     }
 
-    console.log('Выбранный пол:', selectedGender);
-    navigation.navigate('WorkHoursSelect');
+    if (!user) {
+      console.log('❌ GenderSelect: Пользователь не авторизован');
+      setAlertType('error');
+      setAlertMessage('Ошибка авторизации. Войдите заново.');
+      setAlertVisible(true);
+      return;
+    }
+
+    console.log('🚀 GenderSelect: Сохранение пола', {
+      userId: user.id,
+      selectedGender,
+    });
+
+    setIsUpdating(true); // Лоадер
+
+    try {
+      // Вызов updateProfile из сервиса (PUT /profile)
+      const result = await authService.updateProfile({gender: selectedGender});
+      console.log('📥 GenderSelect: Результат обновления:', result);
+
+      if (result.success) {
+        console.log('✅ Пол сохранён! Обновлённый user:', result.user);
+        setAlertType('success');
+        setAlertMessage('Пол сохранён успешно!');
+        setAlertVisible(true);
+
+        // Таймаут для алерта, затем переход
+        setTimeout(() => {
+          console.log('➡️ GenderSelect: Переход на WorkHoursSelect');
+          navigation.navigate('WorkHoursSelect');
+        }, 1500);
+      } else {
+        console.log('❌ Ошибка от API:', result.error);
+        setAlertType('error');
+        setAlertMessage(result.error || 'Неизвестная ошибка');
+        setAlertVisible(true);
+      }
+    } catch (error: any) {
+      console.log('💥 GenderSelect: Неожиданная ошибка:', error);
+      setAlertType('error');
+      setAlertMessage('Ошибка сохранения. Попробуйте снова.');
+      setAlertVisible(true);
+    } finally {
+      setIsUpdating(false);
+    }
   };
 
   return (
@@ -68,7 +117,6 @@ export function GenderSelect() {
               {/* Выбор пола */}
               <View style={styles.inputWrapper}>
                 <Text style={styles.selectLabel}>Пол</Text>
-
                 <TouchableOpacity
                   style={styles.selectBox}
                   activeOpacity={0.8}
@@ -116,15 +164,21 @@ export function GenderSelect() {
                 )}
               </View>
 
-              <Button title="Продолжить" onPress={handleContinue} size="md" />
+              <Button
+                title={isUpdating ? 'Сохранение...' : 'Продолжить'}
+                onPress={handleContinue}
+                size="md"
+                disabled={isUpdating} // Отключаем кнопку во время запроса
+              />
             </View>
           </View>
         </KeyboardAwareScrollView>
+
         <AppAlert
           visible={alertVisible}
           message={alertMessage}
           onClose={() => setAlertVisible(false)}
-          type="error"
+          type={alertType} // Теперь используем alertType (error/success)
           autoHide={true}
           duration={2000}
         />

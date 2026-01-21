@@ -21,7 +21,7 @@ export function AppRoutes() {
         <Route path="/services" element={<MainServices />} />
 
         <Route path="/services" element={<MainServices />}>
-          <Route path="/services/add" element={<AddService />} />
+          <Route path="/services/add" element={<AddService />}></Route>
           <Route path="/services/:id" element={<Services />} />
         </Route>
 

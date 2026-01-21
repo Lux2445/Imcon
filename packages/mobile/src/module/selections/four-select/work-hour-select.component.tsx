@@ -9,6 +9,8 @@ import {AppSafeAreaView} from '../../../ui-component/app-safe-area-view/app-safe
 import {AppAlert} from '../../../ui-component/app-alert/app-alert.component';
 import {CustomTimePicker} from '../../../ui-component/time-picker/custom-time-picker.component';
 import React from 'react';
+import {useAuth} from '../../../contexts/auth-context'; // Хук для user
+import authService from '../../../services/auth-service'; // Сервис для updateProfile
 
 const WORK_HOURS_OPTIONS = [
   {value: '08-17', label: '08:00 – 17:00'},
@@ -22,6 +24,7 @@ const WORK_HOURS_OPTIONS = [
 export function WorkHoursSelect() {
   const styles = useStyle();
   const navigation = NavigationRef;
+  const {user} = useAuth(); // Получаем текущего пользователя (id из токена)
 
   const [selectedHours, setSelectedHours] = useState<string | null>(null);
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -34,12 +37,13 @@ export function WorkHoursSelect() {
 
   const [alertVisible, setAlertVisible] = useState(false);
   const [alertMessage, setAlertMessage] = useState('');
+  const [alertType, setAlertType] = useState<'error' | 'success'>('error'); // Добавили type для success/error
+  const [isUpdating, setIsUpdating] = useState(false); // Лоадер для API
 
   const dropdownAnim = useRef(new Animated.Value(0)).current;
   const timeSectionAnim = useRef(new Animated.Value(0)).current;
   const [showTimeSection, setShowTimeSection] = useState(false);
 
-  // Анимация выпадающего списка
   useEffect(() => {
     Animated.timing(dropdownAnim, {
       toValue: dropdownOpen ? 1 : 0,
@@ -49,10 +53,8 @@ export function WorkHoursSelect() {
     }).start();
   }, [dropdownOpen]);
 
-  // Анимация секции с временем
   useEffect(() => {
     if (selectedHours === 'custom') {
-      // Плавное появление
       setShowTimeSection(true);
       Animated.timing(timeSectionAnim, {
         toValue: 1,
@@ -90,33 +92,81 @@ export function WorkHoursSelect() {
     }
   };
 
-  const handleContinue = () => {
+  const handleContinue = async () => {
     if (!selectedHours) {
+      console.log('❌ WorkHoursSelect: График не выбран');
+      setAlertType('error');
       setAlertMessage('Пожалуйста, выберите график работы');
+      setAlertVisible(true);
+      return;
+    }
+
+    if (!user) {
+      console.log('❌ WorkHoursSelect: Пользователь не авторизован');
+      setAlertType('error');
+      setAlertMessage('Ошибка авторизации. Войдите заново.');
       setAlertVisible(true);
       return;
     }
 
     if (selectedHours === 'custom') {
       if (!fromTime || !toTime) {
+        console.log('❌ WorkHoursSelect: Время не выбрано для custom');
+        setAlertType('error');
         setAlertMessage('Пожалуйста, выберите время с и до');
         setAlertVisible(true);
         return;
       }
-
-      console.log(
-        'Часы работы:',
-        `${formatTime(fromTime)} – ${formatTime(toTime)}`,
-      );
-      setTimeout(() => {
-        navigation.navigate('DrawerNavigator');
-      }, 600);
-      return;
     }
-    setTimeout(() => {
-      navigation.navigate('DrawerNavigator');
-    }, 600);
-    console.log('Часы работы:', selectedHours);
+
+    console.log('🚀 WorkHoursSelect: Сохранение часов работы', {
+      userId: user.id,
+      selectedHours,
+      fromTime,
+      toTime,
+    });
+
+    setIsUpdating(true);
+    try {
+      let workingHoursData: any;
+      if (selectedHours === 'custom') {
+        workingHoursData = {
+          from: fromTime?.toISOString(),
+          to: toTime?.toISOString(),
+        };
+      } else {
+        workingHoursData = selectedHours;
+      }
+
+      const result = await authService.updateProfile({
+        workingHours: workingHoursData,
+      });
+      console.log('📥 WorkHoursSelect: Результат обновления:', result);
+
+      if (result.success) {
+        console.log('✅ Часы работы сохранены! Обновлённый user:', result.user);
+        setAlertType('success');
+        setAlertMessage('График работы сохранён успешно!');
+        setAlertVisible(true);
+
+        setTimeout(() => {
+          console.log('➡️ WorkHoursSelect: Переход на DrawerNavigator');
+          navigation.navigate('DrawerNavigator');
+        }, 1500);
+      } else {
+        console.log('❌ Ошибка от API:', result.error);
+        setAlertType('error');
+        setAlertMessage(result.error || 'Неизвестная ошибка сохранения');
+        setAlertVisible(true);
+      }
+    } catch (error: any) {
+      console.log('💥 WorkHoursSelect: Неожиданная ошибка:', error);
+      setAlertType('error');
+      setAlertMessage('Ошибка сохранения. Попробуйте снова.');
+      setAlertVisible(true);
+    } finally {
+      setIsUpdating(false);
+    }
   };
 
   return (
@@ -186,7 +236,6 @@ export function WorkHoursSelect() {
                 )}
               </View>
 
-              {/* Анимированная секция с выбором времени */}
               {showTimeSection && (
                 <Animated.View
                   style={[
@@ -225,7 +274,12 @@ export function WorkHoursSelect() {
                 </Animated.View>
               )}
 
-              <Button title="Продолжить" onPress={handleContinue} size="md" />
+              <Button
+                title={isUpdating ? 'Сохранение...' : 'Продолжить'}
+                onPress={handleContinue}
+                size="md"
+                disabled={isUpdating}
+              />
             </View>
           </View>
         </KeyboardAwareScrollView>
@@ -248,8 +302,8 @@ export function WorkHoursSelect() {
           visible={alertVisible}
           message={alertMessage}
           onClose={() => setAlertVisible(false)}
-          type="error"
-          autoHide
+          type={alertType}
+          autoHide={true}
           duration={2000}
         />
       </LinearGradient>
