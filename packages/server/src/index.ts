@@ -1,5 +1,4 @@
 import "dotenv/config"
-
 import Fastify, { FastifyRequest } from "fastify"
 import jwt, { FastifyJwtVerifyOptions } from "@fastify/jwt"
 import cors from "@fastify/cors"
@@ -12,25 +11,23 @@ import {
   TransType,
   AppStatus,
   NotifType,
+  OrderType,
+  PaymentType,
 } from "@prisma/client"
 import { PrismaPg } from "@prisma/adapter-pg"
 import bcrypt from "bcryptjs"
 import nodemailer from "nodemailer"
 
 const fastify = Fastify({ logger: { level: "info" } })
-
 const pg = new PrismaPg({ connectionString: process.env.DATABASE_URL! })
 const prisma = new PrismaClient({ adapter: pg })
-
 prisma
   .$connect()
   .then(() => console.log("✅ Prisma подключён!"))
   .catch(console.error)
-
 const JWT_SECRET = process.env.JWT_SECRET || "secure_pass123"
 const JWT_EXPIRES_IN = "15m"
 const REFRESH_EXPIRES_IN = "7d"
-
 declare module "fastify" {
   interface FastifyRequest {
     decodedUser?: { id: string; roles: ("USER" | "EMPLOYER" | "ADMIN")[] }
@@ -41,13 +38,11 @@ declare module "fastify" {
     aud?: string
   }
 }
-
 const adminCheck = async (request: FastifyRequest, reply: any) => {
   if (!request.decodedUser?.roles.includes("ADMIN")) {
     return reply.code(403).send({ error: "Требуется роль ADMIN" })
   }
 }
-
 fastify.addHook("preHandler", async (request, reply) => {
   if (
     request.url === "/auth/register" ||
@@ -59,7 +54,6 @@ fastify.addHook("preHandler", async (request, reply) => {
   ) {
     return
   }
-
   try {
     await request.jwtVerify({
       decode: { complete: false },
@@ -70,7 +64,6 @@ fastify.addHook("preHandler", async (request, reply) => {
       | undefined
     if (!payload) return reply.code(401).send({ error: "Не авторизован" })
     request.decodedUser = payload
-
     const protectedRoutes = [
       "/profile",
       "/orders",
@@ -103,14 +96,12 @@ fastify.addHook("preHandler", async (request, reply) => {
       "/admin/posts/:id/hide",
       "/admin/users/:id/xp",
     ]
-
     const urlWithoutParams = request.url.split("?")[0]
     const isProtected = !protectedRoutes.some((route) => {
       const escapedRoute = route.replace(/\/:(\w+)/g, "/([^/]+)")
       const regex = new RegExp(`^${escapedRoute}$`)
       return regex.test(urlWithoutParams)
     })
-
     const params = request.params as { id?: string } | undefined
     if (
       isProtected &&
@@ -120,14 +111,12 @@ fastify.addHook("preHandler", async (request, reply) => {
     ) {
       return reply.code(403).send({ error: "Доступ запрещён" })
     }
-
     const user = await prisma.user.findUnique({
       where: { id: payload.id },
       select: { isBlocked: true },
     })
     if (user?.isBlocked)
       return reply.code(403).send({ error: "Аккаунт заблокирован" })
-
     const fullUser = await prisma.user.findUnique({ where: { id: payload.id } })
     if (fullUser?.deletedAt)
       return reply.code(410).send({ error: "Аккаунт удалён" })
@@ -135,7 +124,6 @@ fastify.addHook("preHandler", async (request, reply) => {
     return reply.code(401).send({ error: "Не авторизован" })
   }
 })
-
 fastify.setErrorHandler((error, request, reply) => {
   fastify.log.error(error)
   if (error instanceof Error) {
@@ -144,15 +132,12 @@ fastify.setErrorHandler((error, request, reply) => {
   }
   return reply.code(500).send({ error: "Неизвестная ошибка" })
 })
-
 await fastify.register(rateLimit, { max: 100, timeWindow: "1 minute" })
-
 await fastify.register(jwt, { secret: JWT_SECRET })
 await fastify.register(cors, {
   origin: process.env.CORS_ORIGINS ? process.env.CORS_ORIGINS.split(",") : "*",
 })
 await fastify.register(websocket)
-
 fastify.post<{
   Body: { email: string; password: string; name?: string; gender?: string }
 }>("/auth/register", async (request, reply) => {
@@ -176,7 +161,6 @@ fastify.post<{
     return reply.code(400).send({ error: "Email уже существует" })
   }
 })
-
 fastify.post<{ Body: { email: string; password: string } }>(
   "/auth/login",
   async (request, reply) => {
@@ -194,7 +178,6 @@ fastify.post<{ Body: { email: string; password: string } }>(
       where: { id: user.id },
       data: { lastLoginAt: new Date() },
     })
-
     const roles =
       typeof user.roles === "string" ? JSON.parse(user.roles) : user.roles
     const accessToken = fastify.jwt.sign(
@@ -206,7 +189,6 @@ fastify.post<{ Body: { email: string; password: string } }>(
       { expiresIn: REFRESH_EXPIRES_IN },
     )
     await prisma.user.update({ where: { id: user.id }, data: { refreshToken } })
-
     return {
       accessToken,
       refreshToken,
@@ -214,7 +196,6 @@ fastify.post<{ Body: { email: string; password: string } }>(
     }
   },
 )
-
 fastify.post<{ Body: { refreshToken: string } }>(
   "/auth/refresh",
   async (request, reply) => {
@@ -227,19 +208,16 @@ fastify.post<{ Body: { refreshToken: string } }>(
         allowedAud: "refresh",
         algorithms: ["HS256"],
       }) as { id: string }
-
       const user = await prisma.user.findUnique({ where: { id: decoded.id } })
       if (!user || user.refreshToken !== refreshToken) {
         return reply.code(401).send({ error: "Invalid refresh" })
       }
-
       if (user.isBlocked) {
         return reply.code(403).send({ error: "Аккаунт заблокирован" })
       }
       if (user.deletedAt) {
         return reply.code(410).send({ error: "Аккаунт удалён" })
       }
-
       const roles =
         typeof user.roles === "string" ? JSON.parse(user.roles) : user.roles
       const newAccess = fastify.jwt.sign(
@@ -253,7 +231,6 @@ fastify.post<{ Body: { refreshToken: string } }>(
     }
   },
 )
-
 fastify.post("/auth/logout", async (request, reply) => {
   if (!request.decodedUser) {
     return reply.code(401).send({ error: "Не авторизован" })
@@ -262,7 +239,6 @@ fastify.post("/auth/logout", async (request, reply) => {
   await prisma.user.update({ where: { id }, data: { refreshToken: null } })
   return { message: "Выход выполнен" }
 })
-
 fastify.post<{ Body: { oldPassword: string; newPassword: string } }>(
   "/auth/change-password",
   async (request, reply) => {
@@ -277,14 +253,12 @@ fastify.post<{ Body: { oldPassword: string; newPassword: string } }>(
     return { message: "Пароль изменён" }
   },
 )
-
 fastify.post<{ Body: { email: string } }>(
   "/auth/forgot-password",
   async (request) => {
     const { email } = request.body
     const user = await prisma.user.findUnique({ where: { email } })
     if (!user) return { message: "Ссылка отправлена" }
-
     const resetToken = fastify.jwt.sign(
       { id: user.id, aud: "reset" },
       { expiresIn: "1h" },
@@ -306,7 +280,6 @@ fastify.post<{ Body: { email: string } }>(
     return { message: "Ссылка отправлена" }
   },
 )
-
 fastify.post<{ Body: { token: string; newPassword: string } }>(
   "/auth/reset-password",
   async (request, reply) => {
@@ -328,7 +301,6 @@ fastify.post<{ Body: { token: string; newPassword: string } }>(
     }
   },
 )
-
 fastify.post<{ Params: { id: string }; Body: { isBlocked: boolean } }>(
   "/admin/users/:id/block",
   { preHandler: adminCheck },
@@ -349,7 +321,6 @@ fastify.post<{ Params: { id: string }; Body: { isBlocked: boolean } }>(
     return user
   },
 )
-
 fastify.get<{ Params: { id?: string } }>("/profile/:id?", async (request) => {
   const { id: paramId } = request.params as { id?: string }
   const userId = paramId || request.decodedUser!.id
@@ -367,24 +338,24 @@ fastify.get<{ Params: { id?: string } }>("/profile/:id?", async (request) => {
       xp: true,
       level: true,
       createdAt: true,
+      avatarUrl: true,
       ...(paramId ? { email: false } : {}),
     },
   })
   if (!user) throw new Error("Пользователь не найден")
   return user
 })
-
 fastify.put("/profile", async (request) => {
   const { id } = request.decodedUser!
   const data = request.body as Partial<{
     name: string
     gender: string
     workingHours: any
+    avatarUrl: string
   }>
   const user = await prisma.user.update({ where: { id }, data })
   return user
 })
-
 fastify.get("/orders", async (request) => {
   const { roles } = request.decodedUser!
   const where = roles.includes("ADMIN")
@@ -401,13 +372,16 @@ fastify.get("/orders", async (request) => {
     },
   })
 })
-
 fastify.post<{
   Body: {
     title: string
     description: string
     difficulty: number
     expectedTime: number
+    type: OrderType
+    tags: string[]
+    paymentType: PaymentType
+    paymentAmount: number
   }
 }>("/orders", async (request, reply) => {
   const { id: userId } = request.decodedUser!
@@ -421,6 +395,7 @@ fastify.post<{
     ...request.body,
     employerId: userId,
     status: OrderStatus.DRAFT,
+    tags: JSON.stringify(request.body.tags),
   }
   const order = await prisma.order.create({
     data,
@@ -431,10 +406,16 @@ fastify.post<{
   })
   return order
 })
-
 fastify.put<{
   Params: { id: string }
-  Body: Partial<{ title: string; status: OrderStatus }>
+  Body: Partial<{
+    title: string
+    status: OrderStatus
+    type: OrderType
+    tags: string[]
+    paymentType: PaymentType
+    paymentAmount: number
+  }>
 }>("/orders/:id", async (request, reply) => {
   const { id } = request.params
   const order = await prisma.order.findUnique({ where: { id } })
@@ -444,16 +425,17 @@ fastify.put<{
   ) {
     return reply.code(403).send({ error: "Не владелец" })
   }
-  const data = request.body
+  const data = {
+    ...request.body,
+    ...(request.body.tags ? { tags: JSON.stringify(request.body.tags) } : {}),
+  }
   return await prisma.order.update({ where: { id }, data })
 })
-
 fastify.delete<{ Params: { id: string } }>("/orders/:id", async (request) => {
   const { id } = request.params
   await prisma.order.update({ where: { id }, data: { deletedAt: new Date() } })
   return { message: "Удалён" }
 })
-
 fastify.post<{ Body: { orderId: string } }>(
   "/applications",
   async (request, reply) => {
@@ -477,7 +459,6 @@ fastify.post<{ Body: { orderId: string } }>(
     return app
   },
 )
-
 fastify.put<{
   Params: { id: string }
   Body: { status: AppStatus }
@@ -516,7 +497,6 @@ fastify.put<{
   }
   return await prisma.application.update({ where: { id }, data })
 })
-
 async function updateUserLevel(userId: string) {
   const user = await prisma.user.findUnique({
     where: { id: userId },
@@ -552,7 +532,6 @@ async function updateUserLevel(userId: string) {
     }
   }
 }
-
 fastify.get("/chats", async (request) => {
   const { id: userId } = request.decodedUser!
   return await prisma.chat.findMany({
@@ -567,7 +546,6 @@ fastify.get("/chats", async (request) => {
     },
   })
 })
-
 fastify.post<{
   Body: {
     type: ChatType
@@ -577,14 +555,12 @@ fastify.post<{
 }>("/chats", async (request, reply) => {
   const { id: creatorId } = request.decodedUser!
   const { type, orderId, participantIds } = request.body
-
   if (participantIds.includes(creatorId)) {
     return reply.code(400).send({ error: "Создатель не может быть участником" })
   }
   if (participantIds.length === 0) {
     return reply.code(400).send({ error: "Требуется хотя бы один участник" })
   }
-
   for (const userId of participantIds) {
     const userExists = await prisma.user.findUnique({ where: { id: userId } })
     if (!userExists) {
@@ -593,7 +569,6 @@ fastify.post<{
         .send({ error: `Пользователь с ID ${userId} не найден` })
     }
   }
-
   if (type === ChatType.USER_EMPLOYER) {
     if (!orderId) {
       return reply
@@ -605,7 +580,6 @@ fastify.post<{
       return reply.code(404).send({ error: "Заказ не найден" })
     }
   }
-
   try {
     const chat = await prisma.chat.create({
       data: {
@@ -613,14 +587,12 @@ fastify.post<{
         orderId: orderId || null,
       },
     })
-
     await prisma.chatParticipant.create({
       data: {
         chatId: chat.id,
         userId: creatorId,
       },
     })
-
     await prisma.chatParticipant.createMany({
       data: participantIds.map((userId) => ({
         chatId: chat.id,
@@ -628,7 +600,6 @@ fastify.post<{
       })),
       skipDuplicates: true,
     })
-
     const fullChat = await prisma.chat.findUnique({
       where: { id: chat.id },
       include: {
@@ -642,7 +613,6 @@ fastify.post<{
         messages: { take: 0 },
       },
     })
-
     await prisma.notification.createMany({
       data: participantIds.map((userId) => ({
         userId,
@@ -651,7 +621,6 @@ fastify.post<{
         type: NotifType.CHAT,
       })),
     })
-
     return fullChat
   } catch (err) {
     console.error("Ошибка создания чата:", err)
@@ -666,7 +635,6 @@ fastify.post<{
     return reply.code(500).send({ error: "Не удалось создать чат" })
   }
 })
-
 fastify.get<{ Params: { id: string } }>(
   "/chats/:id/messages",
   async (request) => {
@@ -678,7 +646,6 @@ fastify.get<{ Params: { id: string } }>(
     })
   },
 )
-
 fastify.post<{ Params: { id: string }; Body: { content: string } }>(
   "/chats/:id/messages",
   async (request) => {
@@ -714,7 +681,6 @@ fastify.post<{ Params: { id: string }; Body: { content: string } }>(
     return msg
   },
 )
-
 fastify.register(async (fastify) => {
   fastify.get<{ Params: { id: string } }>(
     "/ws/chats/:id",
@@ -740,7 +706,6 @@ fastify.register(async (fastify) => {
     },
   )
 })
-
 fastify.get("/finance", async (request) => {
   const { id: userId } = request.decodedUser!
   const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
@@ -779,7 +744,6 @@ fastify.get("/finance", async (request) => {
     weeklyExpense: weeklyExpense._sum?.amount || 0,
   }
 })
-
 fastify.get("/transactions", async (request) => {
   const { id: userId } = request.decodedUser!
   return await prisma.transaction.findMany({
@@ -787,7 +751,6 @@ fastify.get("/transactions", async (request) => {
     orderBy: { createdAt: "desc" },
   })
 })
-
 fastify.put<{ Params: { id: string } }>(
   "/orders/:id/complete",
   async (request) => {
@@ -800,8 +763,11 @@ fastify.put<{ Params: { id: string } }>(
     const app = await prisma.application.findFirst({
       where: { orderId: id, status: AppStatus.ACCEPTED },
     })
+    let amount = order.paymentAmount
+    if (order.paymentType === PaymentType.HOURLY) {
+      amount = order.paymentAmount * order.expectedTime
+    }
     if (app) {
-      const amount = order.expectedTime * 10
       await prisma.transaction.create({
         data: {
           userId: app.userId,
@@ -856,7 +822,7 @@ fastify.put<{ Params: { id: string } }>(
       data: {
         userId: order.employerId,
         type: TransType.EXPENSE,
-        amount: app ? order.expectedTime * 10 : 0,
+        amount,
         orderId: id,
         description: "Оплата заказа",
       },
@@ -876,7 +842,7 @@ fastify.put<{ Params: { id: string } }>(
     try {
       await fetch(`${process.env.ML_SERVICE_URL}/fraud`, {
         method: "POST",
-        body: JSON.stringify({ orderId: id, amount: order.expectedTime * 10 }),
+        body: JSON.stringify({ orderId: id, amount }),
         headers: { "Content-Type": "application/json" },
       })
     } catch (err) {
@@ -885,7 +851,6 @@ fastify.put<{ Params: { id: string } }>(
     return order
   },
 )
-
 fastify.get("/finance-goals", async (request) => {
   const { id: userId } = request.decodedUser!
   return await prisma.financeGoal.findMany({
@@ -893,7 +858,6 @@ fastify.get("/finance-goals", async (request) => {
     include: { user: true },
   })
 })
-
 fastify.post<{
   Body: { title: string; targetAmount: number; deadline?: string }
 }>("/finance-goals", async (request) => {
@@ -908,7 +872,6 @@ fastify.post<{
     include: { user: true },
   })
 })
-
 fastify.put<{
   Params: { id: string }
   Body: Partial<{ currentAmount: number }>
@@ -927,14 +890,12 @@ fastify.put<{
   }
   return updated
 })
-
 fastify.get("/challenges", async () => {
   return await prisma.challenge.findMany({
     where: { isActive: true },
     include: { progress: true },
   })
 })
-
 fastify.get<{ Params: { id: string } }>(
   "/challenges/:id/progress",
   async (request) => {
@@ -970,7 +931,6 @@ fastify.get<{ Params: { id: string } }>(
     return progress
   },
 )
-
 fastify.get("/xp-history", async (request) => {
   const { id: userId } = request.decodedUser!
   return await prisma.xpHistory.findMany({
@@ -978,7 +938,6 @@ fastify.get("/xp-history", async (request) => {
     orderBy: { createdAt: "desc" },
   })
 })
-
 fastify.get("/achievements", async (request) => {
   const { id: userId } = request.decodedUser!
   const unlocks = await prisma.achievementUnlock.findMany({
@@ -987,7 +946,6 @@ fastify.get("/achievements", async (request) => {
   })
   return unlocks
 })
-
 fastify.get("/posts", async () => {
   return await prisma.post.findMany({
     where: { deletedAt: null, isHidden: false },
@@ -1000,7 +958,6 @@ fastify.get("/posts", async () => {
     orderBy: { createdAt: "desc" },
   })
 })
-
 fastify.post<{ Body: { content: string } }>("/posts", async (request) => {
   const { id: userId } = request.decodedUser!
   const { content } = request.body
@@ -1013,7 +970,6 @@ fastify.post<{ Body: { content: string } }>("/posts", async (request) => {
   })
   return post
 })
-
 fastify.put<{ Params: { id: string }; Body: Partial<{ content: string }> }>(
   "/posts/:id",
   async (request) => {
@@ -1028,13 +984,11 @@ fastify.put<{ Params: { id: string }; Body: Partial<{ content: string }> }>(
     return await prisma.post.update({ where: { id }, data: request.body })
   },
 )
-
 fastify.delete<{ Params: { id: string } }>("/posts/:id", async (request) => {
   const { id } = request.params
   await prisma.post.update({ where: { id }, data: { deletedAt: new Date() } })
   return { message: "Удалён" }
 })
-
 fastify.post<{ Params: { id: string } }>("/posts/:id/like", async (request) => {
   const { id: postId } = request.params
   const { id: userId } = request.decodedUser!
@@ -1045,7 +999,6 @@ fastify.post<{ Params: { id: string } }>("/posts/:id/like", async (request) => {
   })
   return like
 })
-
 fastify.post<{ Params: { postId: string }; Body: { content: string } }>(
   "/posts/:postId/comments",
   async (request) => {
@@ -1058,7 +1011,6 @@ fastify.post<{ Params: { postId: string }; Body: { content: string } }>(
     })
   },
 )
-
 fastify.post<{ Body: { postId?: string; userId?: string; reason: string } }>(
   "/reports",
   async (request) => {
@@ -1083,7 +1035,6 @@ fastify.post<{ Body: { postId?: string; userId?: string; reason: string } }>(
     return { message: "Жалоба отправлена" }
   },
 )
-
 fastify.put<{ Params: { id: string }; Body: { isHidden: boolean } }>(
   "/admin/posts/:id/hide",
   { preHandler: adminCheck },
@@ -1095,7 +1046,6 @@ fastify.put<{ Params: { id: string }; Body: { isHidden: boolean } }>(
     })
   },
 )
-
 fastify.get("/notifications", async (request) => {
   const { id: userId } = request.decodedUser!
   return await prisma.notification.findMany({
@@ -1103,7 +1053,6 @@ fastify.get("/notifications", async (request) => {
     orderBy: { createdAt: "desc" },
   })
 })
-
 fastify.put<{ Params: { id: string } }>(
   "/notifications/:id/read",
   async (request) => {
@@ -1114,15 +1063,12 @@ fastify.put<{ Params: { id: string } }>(
     })
   },
 )
-
 fastify.get("/admin/users", { preHandler: adminCheck }, async () => {
   return await prisma.user.findMany({ where: { deletedAt: null } })
 })
-
 fastify.get("/admin/logs", { preHandler: adminCheck }, async () => {
   return await prisma.auditLog.findMany({ orderBy: { createdAt: "desc" } })
 })
-
 fastify.post<{ Params: { id: string }; Body: { xp: number } }>(
   "/admin/users/:id/xp",
   { preHandler: adminCheck },
@@ -1136,7 +1082,6 @@ fastify.post<{ Params: { id: string }; Body: { xp: number } }>(
     return { message: "XP обновлён" }
   },
 )
-
 fastify.post("/ml/match", async (request) => {
   const response = await fetch(`${process.env.ML_SERVICE_URL}/match`, {
     method: "POST",
@@ -1146,7 +1091,6 @@ fastify.post("/ml/match", async (request) => {
   const matches = await response.json()
   return matches
 })
-
 fastify.post("/ml/fraud", async (request) => {
   const response = await fetch(`${process.env.ML_SERVICE_URL}/fraud`, {
     method: "POST",
@@ -1164,11 +1108,9 @@ fastify.post("/ml/fraud", async (request) => {
   }
   return { isFraud }
 })
-
 setInterval(async () => {
   console.log("Cron: Checking challenges...")
 }, 3600000)
-
 const start = async () => {
   try {
     await fastify.listen({
@@ -1182,7 +1124,6 @@ const start = async () => {
   }
 }
 start()
-
 process.on("SIGINT", async () => {
   await fastify.close()
   await prisma.$disconnect()

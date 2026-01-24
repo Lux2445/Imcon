@@ -2,6 +2,12 @@
 CREATE TYPE "UserStatus" AS ENUM ('AVAILABLE', 'BUSY', 'VACATION');
 
 -- CreateEnum
+CREATE TYPE "OrderType" AS ENUM ('OFFLINE', 'ONLINE', 'OTHER');
+
+-- CreateEnum
+CREATE TYPE "PaymentType" AS ENUM ('FIXED', 'HOURLY');
+
+-- CreateEnum
 CREATE TYPE "OrderStatus" AS ENUM ('DRAFT', 'OPEN', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED');
 
 -- CreateEnum
@@ -23,6 +29,10 @@ CREATE TABLE "users" (
     "password" TEXT NOT NULL,
     "name" TEXT,
     "gender" TEXT,
+    "dateOfBirth" TIMESTAMP(3),
+    "education" TEXT,
+    "skills" JSONB,
+    "avatarUrl" TEXT,
     "roles" JSONB NOT NULL,
     "status" "UserStatus" NOT NULL DEFAULT 'AVAILABLE',
     "workingHours" JSONB,
@@ -46,6 +56,10 @@ CREATE TABLE "orders" (
     "description" TEXT NOT NULL,
     "difficulty" INTEGER NOT NULL,
     "expectedTime" INTEGER NOT NULL,
+    "type" "OrderType" NOT NULL DEFAULT 'ONLINE',
+    "tags" JSONB,
+    "paymentType" "PaymentType" NOT NULL DEFAULT 'FIXED',
+    "paymentAmount" DOUBLE PRECISION NOT NULL DEFAULT 0.0,
     "status" "OrderStatus" NOT NULL DEFAULT 'DRAFT',
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
@@ -93,7 +107,7 @@ CREATE TABLE "chat_participants" (
 CREATE TABLE "messages" (
     "id" TEXT NOT NULL,
     "chatId" TEXT NOT NULL,
-    "userId" TEXT NOT NULL,
+    "senderId" TEXT NOT NULL,
     "content" TEXT NOT NULL,
     "sentAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "isRead" BOOLEAN NOT NULL DEFAULT false,
@@ -302,7 +316,7 @@ ALTER TABLE "chat_participants" ADD CONSTRAINT "chat_participants_userId_fkey" F
 ALTER TABLE "messages" ADD CONSTRAINT "messages_chatId_fkey" FOREIGN KEY ("chatId") REFERENCES "chats"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "messages" ADD CONSTRAINT "messages_userId_fkey" FOREIGN KEY ("userId") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "messages" ADD CONSTRAINT "messages_senderId_fkey" FOREIGN KEY ("senderId") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "transactions" ADD CONSTRAINT "transactions_userId_fkey" FOREIGN KEY ("userId") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
